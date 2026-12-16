@@ -11,8 +11,8 @@ export default async function EditEventPage({ params, searchParams }: { params: 
     supabase.from("events").select("*").eq("id", id).single(),
     supabase.from("vehicles").select("id,name,business_id,status").order("name"),
     supabase.from("tracks").select("id,name,short_name,is_active,track_configurations(id,name,is_active)").order("name"),
-    supabase.from("tire_sets").select("id,business_id,vehicle_id,status,manufacturer,model,size,compound").order("business_id"),
-    supabase.from("pad_sets").select("id,business_id,vehicle_id,axle,status,manufacturer,model,compound").order("business_id"),
+    supabase.from("tire_sets").select("id,business_id,vehicle_id,status,is_current,description,manufacturer,model,size,compound").order("business_id"),
+    supabase.from("pad_sets").select("id,business_id,vehicle_id,axle,status,is_current,description,manufacturer,model,compound").order("business_id"),
     supabase.from("event_types").select("id,name").order("name"),
     supabase.from("teams").select("id,name").order("name"),
   ]);

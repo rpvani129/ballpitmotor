@@ -1,48 +1,109 @@
 "use client";
 
 import Link from "next/link";
-import { deleteConsumable } from "@/app/actions";
+import { useEffect, useState } from "react";
+import { changeInventoryStatus, deleteConsumable } from "@/app/actions";
 import DeleteRecordButton from "../DeleteRecordButton";
 export type Asset = {
-  id: string; business_id: string; vehicle_id: string; manufacturer: string; model: string;
+  id: string; description: string | null; business_id: string; vehicle_id: string; manufacturer: string; model: string;
   size?: string | null; compound: string | null; axle?: string; purchased_on: string | null;
   starting_sessions: number | null; status: string; notes: string | null;
   is_current: boolean;
   vehicles: { name: string } | null; loggedSessions: number; totalSessions: number;
 };
 
-export default function ConsumablesClient({ tab, tires, pads }: { tab: "tires" | "pads"; tires: Asset[]; pads: Asset[] }) {
-  const assets = tab === "tires" ? tires : pads;
-  const bySessionCount = (a: Asset, b: Asset) => b.totalSessions - a.totalSessions || a.business_id.localeCompare(b.business_id);
-  const active = assets.filter(x => x.status === "active").sort(bySessionCount);
-  const retired = assets.filter(x => x.status !== "active").sort(bySessionCount);
-  const rows = (items: Asset[]) => items.map(asset => {
-    const eventFilter = new URLSearchParams(tab === "tires"
-      ? { tire_set_id: asset.id, consumable: asset.business_id }
-      : { pad_set_id: asset.id, consumable: asset.business_id });
-    return <article className={`consumable-row ${asset.status !== "active" ? "retired" : ""}`} key={asset.id}>
-      <div><strong>{asset.manufacturer} {asset.model}</strong><span>{tab === "tires" ? asset.size : `${asset.axle} axle`}{asset.compound ? ` · ${asset.compound}` : ""}</span></div>
-      <div><b className="consumable-code">{asset.business_id}</b><span>{asset.vehicles?.name ?? "Unassigned"}{asset.is_current ? " · Currently installed" : ""}</span></div>
-      <Link className="session-count session-count-link" href={`/dashboard?${eventFilter.toString()}`} aria-label={`View events assigned to ${asset.business_id}`} title={`View events assigned to ${asset.business_id}`}><strong>{asset.totalSessions}</strong><span>sessions ↗</span>{asset.starting_sessions ? <small>{asset.loggedSessions} calculated + {asset.starting_sessions} previous</small> : <small>{asset.loggedSessions} calculated</small>}</Link>
-      <div className="record-actions"><Link className="button ghost compact-button" href={`/dashboard/consumables/${tab}/${asset.id}/edit`}>Edit</Link><DeleteRecordButton action={deleteConsumable} fields={{ asset_id: asset.id, kind: tab }} confirmMessage={`Delete ${asset.business_id}? Sets assigned to events cannot be deleted.`} /></div>
-    </article>;
+type Vehicle = { id: string; name: string; status: string };
+const base = "/dashboard/consumables";
+const key = "grid.inventory.vehicle";
+const title = (item: Asset) => item.description || [item.manufacturer, item.model].join(" ");
+
+function Row({ item }: { item: Asset }) {
+  const kind = item.axle ? "pads" : "tires";
+  const active = item.status === "active";
+  const fields = { asset_id: item.id, kind };
+  const filter = new URLSearchParams({
+    [item.axle ? "pad_set_id" : "tire_set_id"]: item.id,
+    consumable: item.business_id,
   });
-  const padColumns = (items: Asset[]) => <div className="pad-axle-grid">
-    {(["front", "rear"] as const).map(axle => {
-      const axleItems = items.filter(asset => asset.axle === axle);
-      return <section className="pad-axle-column" key={axle}>
-        <div className="pad-axle-heading"><h3>{axle} axle</h3><span>{axleItems.length} sets</span></div>
-        <div className="consumable-list">{axleItems.length ? rows(axleItems) : <div className="empty-state compact"><strong>No {axle} sets.</strong></div>}</div>
+  return <article className="stock-row">
+    <div>
+      <strong>{title(item)}</strong>
+      <small>{[item.description && [item.manufacturer, item.model].join(" "), item.size,
+        item.compound, !active && (item.axle ? item.axle + " pads" : "Tires"), item.business_id].filter(Boolean).join(" · ")}</small>
+    </div>
+    <span className={active && item.is_current ? "on-car" : ""}>{!active ? item.status : item.is_current ? "Installed" : "Available"}</span>
+    <Link href={`/dashboard?${filter}`} title={`${item.loggedSessions} logged + ${item.starting_sessions ?? 0} previous`}>
+      {item.totalSessions} sessions ↗
+    </Link>
+    <details>
+      <summary>Actions</summary>
+      <div className="stock-actions">
+        {active && !item.is_current && <DeleteRecordButton action={changeInventoryStatus} fields={{ ...fields, intent: "install" }} label="Install" className="button primary compact-button" confirmMessage={`Install ${item.business_id} on ${item.vehicles?.name}? The previous set will become available.`} />}
+        <Link href={`${base}/${kind}/${item.id}/edit`}>Edit</Link>
+        <Link href={`${base}/${kind}/new?copy=${item.id}`}>Duplicate</Link>
+        {active && <DeleteRecordButton action={changeInventoryStatus} fields={{ ...fields, intent: "retire" }} label="Retire" className="button ghost compact-button" confirmMessage={`Retire ${item.business_id}? Its history will be kept.`} />}
+        <DeleteRecordButton action={deleteConsumable} fields={fields} confirmMessage={`Delete ${item.business_id}? Sets assigned to events cannot be deleted.`} />
+      </div>
+    </details>
+  </article>;
+}
+
+function Inventory({ vehicle, tires, pads }: { vehicle: Vehicle; tires: Asset[]; pads: Asset[] }) {
+  const groups = [
+    { label: "Tires", axle: "", sets: tires },
+    { label: "Front pads", axle: "front", sets: pads.filter(x => x.axle === "front") },
+    { label: "Rear pads", axle: "rear", sets: pads.filter(x => x.axle === "rear") },
+  ];
+  const archived = [...tires, ...pads].filter(x => x.status !== "active");
+  return <>
+    <div className="stock-summary">
+      {groups.map(({ label, sets }) => {
+        const set = sets.find(x => x.is_current && x.status === "active");
+        return <div key={label}><p className="eyebrow">{label} · Installed</p>
+          <strong>{set ? title(set) : "None installed"}</strong>
+          {set && <small>{set.business_id} · {set.totalSessions} sessions</small>}
+        </div>;
+      })}
+    </div>
+    {groups.map(({ label, axle, sets }) => {
+      const active = sets.filter(x => x.status === "active").sort((a,b) =>
+        Number(b.is_current) - Number(a.is_current) || b.totalSessions - a.totalSessions);
+      return <section key={label} className="stock-section">
+        <header><h3>{label} ({active.length})</h3>
+          {vehicle.status === "active" && <Link className="button primary compact-button" href={`${base}/${axle ? "pads" : "tires"}/new?vehicle=${vehicle.id}&axle=${axle}`}>+ Add {label.toLowerCase()}</Link>}
+        </header>
+        {active.map(item => <Row key={item.id} item={item} />)}
+        {!active.length && <small>No active sets</small>}
       </section>;
     })}
-  </div>;
-  return <>
-    <nav className="consumable-tabs" aria-label="Consumable type"><Link className={tab === "tires" ? "active" : ""} href="?tab=tires">Tires <span>{tires.length}</span></Link><Link className={tab === "pads" ? "active" : ""} href="?tab=pads">Pads <span>{pads.length}</span></Link></nav>
-    <section className="section-block consumable-inventory"><div className="section-heading"><div><p className="eyebrow">CURRENT INVENTORY</p><h2>{tab === "tires" ? "Tire sets" : "Pad sets"}</h2></div><Link className="button primary" href={`/dashboard/consumables/${tab}/new`}>+ Add {tab === "tires" ? "tires" : "pads"}</Link></div>
-      {tab === "pads"
-        ? padColumns(active)
-        : <div className="consumable-list">{active.length ? rows(active) : <div className="empty-state compact"><strong>No active sets.</strong></div>}</div>}
-      {retired.length > 0 && <div className="retired-section"><p className="eyebrow">RETIRED / SOLD</p>{tab === "pads" ? padColumns(retired) : rows(retired)}</div>}
-    </section>
+    {!!archived.length && <details className="stock-section"><summary>Retired / sold ({archived.length})</summary>
+      {archived.map(item => <Row key={item.id} item={item} />)}
+    </details>}
   </>;
+}
+
+export default function ConsumablesClient({ initialVehicle, vehicles, tires, pads }: { initialVehicle?: string; vehicles: Vehicle[]; tires: Asset[]; pads: Asset[] }) {
+  const cars = vehicles.filter(v => v.status === "active" || [...tires, ...pads].some(x => x.vehicle_id === v.id));
+  const [choice, setChoice] = useState(initialVehicle || "");
+  useEffect(() => {
+    try { if (initialVehicle) localStorage.setItem(key, initialVehicle); setChoice(initialVehicle || localStorage.getItem(key) || ""); } catch { /* Storage disabled */ }
+  }, [initialVehicle]);
+  const selected = cars.some(v => v.id === choice) ? choice : "all";
+  if (!cars.length) return <Link href="/dashboard/vehicles">Add a vehicle to start tracking sets →</Link>;
+  return <div className="stock">
+    <nav aria-label="Inventory by car">
+      {[{ id: "all", name: "All vehicles" }, ...cars].map(v =>
+        <button key={v.id} aria-pressed={selected === v.id} onClick={() => {
+          setChoice(v.id);
+          try { localStorage.setItem(key, v.id); } catch { /* Storage disabled */ }
+        }}>{v.name}</button>)}
+    </nav>
+    {cars.filter(v => selected === "all" || selected === v.id).map(v => {
+      const own = (x: Asset) => x.vehicle_id === v.id;
+      const content = <Inventory vehicle={v} tires={tires.filter(own)} pads={pads.filter(own)} />;
+      return selected === "all"
+        ? <details className="section-block" key={v.id}><summary>{v.name} · {[...tires, ...pads].filter(x => own(x) && x.status === "active").length} active sets</summary>{content}</details>
+        : <section className="section-block" key={v.id}><h2>{v.name}</h2>{content}</section>;
+    })}
+  </div>;
 }

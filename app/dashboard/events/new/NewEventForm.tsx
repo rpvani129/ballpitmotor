@@ -9,8 +9,8 @@ import { createEvent } from "@/app/actions";
 type Vehicle = { id: string; name: string };
 type Configuration = { id: string; name: string; is_active: boolean };
 type Track = { id: string; name: string; short_name: string | null; track_configurations: Configuration[] };
-type Tire = { id: string; business_id: string; vehicle_id: string; manufacturer: string; model: string; size: string | null; compound: string | null; is_current: boolean };
-type Pad = { id: string; business_id: string; vehicle_id: string; axle: string; manufacturer: string; model: string; compound: string | null; is_current: boolean };
+type Tire = { id: string; business_id: string; description: string | null; vehicle_id: string; manufacturer: string; model: string; size: string | null; compound: string | null; is_current: boolean };
+type Pad = { id: string; business_id: string; description: string | null; vehicle_id: string; axle: string; manufacturer: string; model: string; compound: string | null; is_current: boolean };
 type Option = { id: string; name: string };
 
 const Required = () => <span className="required-marker" aria-hidden="true">*</span>;
@@ -32,8 +32,8 @@ export default function NewEventForm({ vehicles, tracks, tires, pads, eventTypes
   const selectedTrack = tracks.find((track) => track.id === trackId);
   const vehicleTires = tires.filter((tire) => tire.vehicle_id === vehicleId);
   const vehiclePads = pads.filter((pad) => pad.vehicle_id === vehicleId);
-  const tireLabel = (tire: Tire) => `${[tire.manufacturer, tire.model, tire.size, tire.compound].filter(Boolean).join(" · ")} — ${tire.business_id}`;
-  const padLabel = (pad: Pad) => `${[pad.manufacturer, pad.model, pad.compound].filter(Boolean).join(" · ")} — ${pad.business_id}`;
+  const tireLabel = (tire: Tire) => `${[tire.description, tire.manufacturer, tire.model, tire.size, tire.compound].filter(Boolean).join(" · ")} — ${tire.business_id}${tire.is_current ? " · Installed" : ""}`;
+  const padLabel = (pad: Pad) => `${[pad.description, pad.manufacturer, pad.model, pad.compound].filter(Boolean).join(" · ")} — ${pad.business_id}${pad.is_current ? " · Installed" : ""}`;
 
   return (
     <form className="event-form" action={createEvent}>

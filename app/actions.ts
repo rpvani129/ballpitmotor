@@ -310,7 +310,7 @@ export async function createTireSet(formData: FormData) {
   const { error } = await supabase.from("tire_sets").insert({
     workspace_id: membership.workspace_id,
     vehicle_id: vehicleId,
-    business_id: String(formData.get("business_id") ?? "").trim().toUpperCase(),
+    description: text("description"),
     manufacturer: String(formData.get("manufacturer") ?? "").trim(),
     model: String(formData.get("model") ?? "").trim(),
     size: text("size"), compound: text("compound"), purchased_on: text("purchased_on"),
@@ -320,7 +320,7 @@ export async function createTireSet(formData: FormData) {
   });
   if (error) redirect("/dashboard/consumables/tires/new?error=save");
   revalidatePath("/dashboard/consumables");
-  redirect("/dashboard/consumables?tab=tires");
+  redirect(`/dashboard/consumables?vehicle=${encodeURIComponent(String(formData.get("vehicle_id") ?? ""))}`);
 }
 
 export async function createPadSet(formData: FormData) {
@@ -330,7 +330,7 @@ export async function createPadSet(formData: FormData) {
   const { error } = await supabase.from("pad_sets").insert({
     workspace_id: membership.workspace_id,
     vehicle_id: String(formData.get("vehicle_id") ?? ""),
-    business_id: String(formData.get("business_id") ?? "").trim().toUpperCase(),
+    description: text("description"),
     axle: String(formData.get("axle") ?? ""),
     manufacturer: String(formData.get("manufacturer") ?? "").trim(),
     model: String(formData.get("model") ?? "").trim(),
@@ -341,7 +341,7 @@ export async function createPadSet(formData: FormData) {
   });
   if (error) redirect("/dashboard/consumables/pads/new?error=save");
   revalidatePath("/dashboard/consumables");
-  redirect("/dashboard/consumables?tab=pads");
+  redirect(`/dashboard/consumables?vehicle=${encodeURIComponent(String(formData.get("vehicle_id") ?? ""))}`);
 }
 
 export async function updateTireSet(formData: FormData) {
@@ -351,7 +351,7 @@ export async function updateTireSet(formData: FormData) {
   const text = (name: string) => String(formData.get(name) ?? "").trim() || null;
   const { error } = await supabase.from("tire_sets").update({
     vehicle_id: String(formData.get("vehicle_id") ?? ""),
-    business_id: String(formData.get("business_id") ?? "").trim().toUpperCase(),
+    description: text("description"),
     manufacturer: String(formData.get("manufacturer") ?? "").trim(),
     model: String(formData.get("model") ?? "").trim(),
     size: text("size"),
@@ -364,7 +364,7 @@ export async function updateTireSet(formData: FormData) {
   }).eq("workspace_id", membership.workspace_id).eq("id", id);
   if (error) redirect(`/dashboard/consumables/tires/${id}/edit?error=save`);
   revalidatePath("/dashboard/consumables");
-  redirect("/dashboard/consumables?tab=tires");
+  redirect(`/dashboard/consumables?vehicle=${encodeURIComponent(String(formData.get("vehicle_id") ?? ""))}`);
 }
 
 export async function updatePadSet(formData: FormData) {
@@ -374,8 +374,7 @@ export async function updatePadSet(formData: FormData) {
   const text = (name: string) => String(formData.get(name) ?? "").trim() || null;
   const { error } = await supabase.from("pad_sets").update({
     vehicle_id: String(formData.get("vehicle_id") ?? ""),
-    business_id: String(formData.get("business_id") ?? "").trim().toUpperCase(),
-    axle: String(formData.get("axle") ?? "front"),
+    description: text("description"),
     manufacturer: String(formData.get("manufacturer") ?? "").trim(),
     model: String(formData.get("model") ?? "").trim(),
     compound: text("compound"),
@@ -387,7 +386,23 @@ export async function updatePadSet(formData: FormData) {
   }).eq("workspace_id", membership.workspace_id).eq("id", id);
   if (error) redirect(`/dashboard/consumables/pads/${id}/edit?error=save`);
   revalidatePath("/dashboard/consumables");
-  redirect("/dashboard/consumables?tab=pads");
+  redirect(`/dashboard/consumables?vehicle=${encodeURIComponent(String(formData.get("vehicle_id") ?? ""))}`);
+}
+
+export async function changeInventoryStatus(formData: FormData) {
+  const { supabase, membership } = await authContext();
+  const kind = formData.get("kind");
+  const intent = formData.get("intent");
+  const path = "/dashboard/consumables";
+  if (!membership || (kind !== "tires" && kind !== "pads") ||
+      (intent !== "install" && intent !== "retire")) redirect(path + "?error=save");
+  // The existing database trigger clears the previous set on the same vehicle and axle.
+  const { error } = await supabase.from(kind === "tires" ? "tire_sets" : "pad_sets")
+    .update(intent === "install" ? { is_current: true } : { is_current: false, status: "retired" })
+    .eq("workspace_id", membership.workspace_id).eq("status", "active")
+    .eq("id", String(formData.get("asset_id"))).select("id").single();
+  if (error) redirect(path + "?error=save");
+  revalidatePath(path);
 }
 
 export async function deleteConsumable(formData: FormData) {

@@ -23,8 +23,8 @@ type EventRecord = {
 type Vehicle = { id: string; name: string; status: string };
 type Configuration = { id: string; name: string; is_active: boolean };
 type Track = { id: string; name: string; short_name: string | null; is_active: boolean; track_configurations: Configuration[] };
-type Tire = { id: string; business_id: string; vehicle_id: string; status: string; manufacturer: string; model: string; size: string | null; compound: string | null };
-type Pad = { id: string; business_id: string; vehicle_id: string; axle: string; status: string; manufacturer: string; model: string; compound: string | null };
+type Tire = { id: string; business_id: string; description: string | null; is_current: boolean; vehicle_id: string; status: string; manufacturer: string; model: string; size: string | null; compound: string | null };
+type Pad = { id: string; business_id: string; description: string | null; is_current: boolean; vehicle_id: string; axle: string; status: string; manufacturer: string; model: string; compound: string | null };
 type Option = { id: string; name: string };
 
 export default function EditEventForm({ event, vehicles, tracks, tires, pads, eventTypes, teams }: {
@@ -44,8 +44,8 @@ export default function EditEventForm({ event, vehicles, tracks, tires, pads, ev
   const activeVehiclePads = pads.filter((pad) =>
     pad.vehicle_id === vehicleId && (pad.status === "active" || (vehicleId === initialVehicleId && (pad.id === event.front_pad_set_id || pad.id === event.rear_pad_set_id)))
   );
-  const tireLabel = (set: Tire) => `${[set.manufacturer, set.model, set.size, set.compound].filter(Boolean).join(" · ")} — ${set.business_id}${set.status !== "active" ? " (currently assigned · retired)" : ""}`;
-  const padLabel = (set: Pad) => `${[set.manufacturer, set.model, set.compound].filter(Boolean).join(" · ")} — ${set.business_id}${set.status !== "active" ? " (currently assigned · retired)" : ""}`;
+  const tireLabel = (set: Tire) => `${[set.description, set.manufacturer, set.model, set.size, set.compound].filter(Boolean).join(" · ")} — ${set.business_id}${set.is_current ? " · Installed" : ""}${set.status !== "active" ? " (currently assigned · retired)" : ""}`;
+  const padLabel = (set: Pad) => `${[set.description, set.manufacturer, set.model, set.compound].filter(Boolean).join(" · ")} — ${set.business_id}${set.is_current ? " · Installed" : ""}${set.status !== "active" ? " (currently assigned · retired)" : ""}`;
   const initialValue = (id: string | null) => vehicleId === initialVehicleId ? id ?? "" : "";
 
   return (

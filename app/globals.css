@@ -896,3 +896,28 @@ input:focus, select:focus, textarea:focus { border-color: var(--red); outline: 2
   .calendar-controls .button { padding:.65rem .75rem; }
   .calendar-controls label { width:100%; }
 }
+
+/* Vehicle inventory */
+.stock nav, .stock-section header { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center }
+.stock nav button { background:transparent; color:inherit; font:inherit; font-weight:700; border:1px solid var(--line); padding:.65rem 1rem; border-radius:6px; cursor:pointer }
+.stock nav button[aria-pressed=true] { background:var(--red); color:white }
+.stock summary { cursor:pointer; font-weight:800; padding:.5rem 0 }
+.stock > details > summary { font-size:1.2rem }
+.stock-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; margin:1rem 0 }
+.stock-summary > div { padding:1rem; border:1px solid var(--line); border-top:3px solid var(--red); border-radius:6px }
+.stock small { display:block; color:var(--muted); margin-top:.3rem }
+.stock-section { margin-top:1.4rem; border-top:1px solid var(--line); padding-top:.8rem }
+.stock-section header { justify-content:space-between; margin-bottom:.6rem }
+.stock-row { display:grid; grid-template-columns:minmax(0,1fr) 7rem 8rem 8rem; align-items:start; gap:.6rem; padding:.9rem 0; border-bottom:1px solid var(--line); font-size:.93rem }
+.stock-row > span { text-transform:capitalize }
+.stock-row summary { padding:0 }
+.stock-row a { text-decoration:underline; text-underline-offset:3px }
+.stock .on-car { color:#168454; font-weight:800 }
+.stock-actions { display:grid; gap:.8rem; margin-top:1rem }
+.stock { overflow-wrap:anywhere }
+@media(max-width:760px) {
+  .stock-summary { grid-template-columns:1fr; gap:.35rem }
+  .stock-summary > div { padding:.6rem }
+  .stock-row { grid-template-columns:1fr auto }
+  .stock-row summary { min-height:2rem }
+}
