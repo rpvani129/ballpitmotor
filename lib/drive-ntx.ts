@@ -24,7 +24,7 @@ async function read(path: string) {
 export async function getDriveEvents(): Promise<{ events: DriveEvent[]; cached: boolean; unavailable: boolean }> {
   const [live, fallback] = await Promise.allSettled([read('/api/events'), read('/data/events.json')]);
   const liveItems = live.status === 'fulfilled' && Array.isArray(live.value.events) ? live.value.events : null;
-  const saved = fallback.status === 'fulfilled' && Array.isArray(fallback.value) ? fallback.value.filter((event: {source_names?: string[]}) => event.source_names?.some(source => ['motorsportreg', 'nasa_texas'].includes(source))) : [];
+  const saved = fallback.status === 'fulfilled' && Array.isArray(fallback.value) ? fallback.value.filter((event: {source_names?: string[]}) => event.source_names?.some(source => ['motorsportreg', 'nasa_texas', 'ecr_ical'].includes(source))) : [];
   // A deployed manual dataset is a fallback if the API is temporarily down.
   let manual: unknown[] = [];
   if (!liveItems) {
