@@ -3,7 +3,9 @@ function load(path,imports={}){const m={exports:{}};vm.runInNewContext(ts.transp
 const logic=load('lib/maintenance.ts');
 const tables={vehicles:[{id:'golf',current_odometer_miles:null,odometer_recorded_on:null}],events:[{id:'event',vehicle_id:'golf',event_date:'2026-10-18',status:'planned',starting_odometer_miles:89386,ending_odometer_miles:null,sessions:[{id:'session'}]}],maintenance_records:[{vehicle_id:'golf',service_date:'2026-07-13',odometer_miles:88802,title:'Oil change'}],maintenance_rules:[],maintenance_completions:[]};
 const client={from:t=>({select(){return this},eq(){return this},then(resolve){return Promise.resolve({data:tables[t],error:null}).then(resolve)}})};
-const {maintenanceData}=load('lib/maintenance-data.ts',{'./maintenance':{...logic,todayChicago:()=> '2026-10-22'},'@/lib/supabase/server':{createClient:async()=>client}});
+const {maintenanceData}=load('lib/maintenance-data.ts',{
+  './vehicle-order': load('lib/vehicle-order.ts'),
+'./maintenance':{...logic,todayChicago:()=> '2026-10-22'},'@/lib/supabase/server':{createClient:async()=>client}});
 (async()=>{
  let d=await maintenanceData('workspace');assert.equal(d.usage.get('golf').mileage,89386);assert.equal(d.usage.get('golf').sessions,0);assert.equal(d.usage.get('golf').readings[0].source,'Event start');
  tables.events[0].ending_odometer_miles=89500;d=await maintenanceData();assert.equal(d.usage.get('golf').mileage,89500);

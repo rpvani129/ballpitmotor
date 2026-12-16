@@ -1,5 +1,6 @@
 "use client";
 
+import { vehicleFilterNames } from "@/lib/vehicle-order";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatLap } from "@/lib/grid";
@@ -11,7 +12,7 @@ type Event = {
   team_id: string | null; team_name: string | null; driver_name: string | null; temperature_f: number | null; conditions: string | null;
   precipitation_in: number | null; wind_speed_mph: number | null; humidity_pct: number | null; track_condition: string | null;
   tire_set_id: string | null; front_pad_set_id: string | null; rear_pad_set_id: string | null;
-  vehicles: { id: string; name: string } | null; sessions: Session[];
+  vehicles: { id: string; name: string; status: string; business_id: string } | null; sessions: Session[];
 };
 type Tire = { id: string; business_id: string; manufacturer: string; model: string; size: string | null; starting_sessions: number | null; status: string; vehicles: { name: string } | null };
 type Pad = { id: string; business_id: string; axle: "front" | "rear"; manufacturer: string; model: string; compound: string | null; starting_sessions: number | null; status: string; vehicles: { name: string } | null };
@@ -30,7 +31,7 @@ export default function ReportsClient({ events, tires, pads }: { events: Event[]
   const [track, setTrack] = useState("");
   const [configuration, setConfiguration] = useState("");
 
-  const vehicles = useMemo(() => [...new Set(events.map((event) => event.vehicles?.name).filter(Boolean) as string[])].sort(), [events]);
+  const vehicles = useMemo(() => vehicleFilterNames(events), [events]);
   const drivers = useMemo(() => [...new Set(events.map((event) => event.driver_name).filter(Boolean) as string[])].sort(), [events]);
   const tracks = useMemo(() => [...new Set(events.map((event) => event.track_name))].sort(), [events]);
   const configurations = useMemo(() => [...new Set(events.filter((event) => !track || event.track_name === track).map((event) => event.configuration_name))].sort(), [events, track]);

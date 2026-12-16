@@ -51,6 +51,8 @@ assert.match(discover, /Remove interest in NASA Houston/);
 assert.match(discover, /Plan to attend/);
 assert.match(discover, /View source/);
 const MyEvents = load('app/dashboard/EventIndex.tsx', {
+  '@/lib/vehicle-order': load('lib/vehicle-order.ts'),
+
   react: calendarReact, './EventCalendar': { default: Calendar },
   '@/lib/grid': load('lib/grid.ts'),
 }).default;

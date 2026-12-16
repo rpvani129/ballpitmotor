@@ -18,7 +18,7 @@ type EventRow = {
   tire_set_id: string | null;
   front_pad_set_id: string | null;
   rear_pad_set_id: string | null;
-  vehicles: { name: string } | null;
+  vehicles: { name: string; status: string; business_id: string } | null;
   sessions: { best_lap_ms: number | null }[];
 };
 
@@ -61,7 +61,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const [{ data: events }, { count: vehicleCount }, { count: sessionCount }, { data: eventSettings }, { data: userProfile }] = await Promise.all([
     supabase.from("events")
-      .select("id,business_id,event_date,event_name,track_name,configuration_name,organization_name,status,tire_set_id,front_pad_set_id,rear_pad_set_id,vehicles(name),sessions(best_lap_ms)")
+      .select("id,business_id,event_date,event_name,track_name,configuration_name,organization_name,status,tire_set_id,front_pad_set_id,rear_pad_set_id,vehicles(name,business_id,status),sessions(best_lap_ms)")
       .eq("workspace_id", membership.workspace_id)
       .order("event_date", { ascending: false })
       .order("business_id", { ascending: false }),

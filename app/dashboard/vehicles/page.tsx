@@ -1,3 +1,4 @@
+import { compareVehicles } from "@/lib/vehicle-order";
 import Link from "next/link";
 import { deleteVehicle } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
@@ -7,7 +8,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
   const query = await searchParams;
   const supabase = await createClient();
   const [{ data: vehicles }, { data: maintenance }] = await Promise.all([
-    supabase.from("vehicles").select("id,business_id,name,status").order("name"),
+    supabase.from("vehicles").select("id,name,business_id,status"),
     supabase.from("maintenance_records").select("id,vehicle_id,maintenance_record_items(id)"),
   ]);
   const maintenanceFor = (vehicleId: string) => {
@@ -21,7 +22,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
       <div>
         <section className="section-block">
           <div className="vehicle-grid">
-            {(vehicles ?? []).map((vehicle) => { const counts = maintenanceFor(vehicle.id); return (
+            {(vehicles ?? []).sort(compareVehicles).map((vehicle) => { const counts = maintenanceFor(vehicle.id); return (
               <article className="vehicle-card" key={vehicle.id}><Link className="vehicle-card-main" href={`/dashboard/vehicles/${vehicle.id}`}><span className="ball-number">{vehicle.business_id}</span><div><h2>{vehicle.name}</h2><p>{vehicle.status} · View garage file →</p></div></Link><div className="record-actions"><Link className="button ghost compact-button" href={`/dashboard/vehicles/${vehicle.id}/edit`}>Edit</Link><DeleteRecordButton action={deleteVehicle} fields={{ vehicle_id: vehicle.id }} confirmMessage={`Delete ${vehicle.name}?${counts.records ? ` This will also delete ${counts.records} maintenance record${counts.records === 1 ? "" : "s"} and ${counts.items} detailed maintenance item${counts.items === 1 ? "" : "s"}.` : ""} Its tires and pads will also be deleted. Vehicles assigned to events cannot be deleted.`} /></div></article>
             ); })}
           </div>

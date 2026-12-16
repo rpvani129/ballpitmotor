@@ -1,5 +1,6 @@
 "use client";
 
+import { vehicleFilterNames } from "@/lib/vehicle-order";
 import Link from "next/link";
 import EventCalendar from "./EventCalendar";
 import { useMemo, useState } from "react";
@@ -17,7 +18,7 @@ type EventRow = {
   tire_set_id: string | null;
   front_pad_set_id: string | null;
   rear_pad_set_id: string | null;
-  vehicles: { name: string } | null;
+  vehicles: { name: string; status: string; business_id: string } | null;
   sessions: { best_lap_ms: number | null }[];
 };
 
@@ -40,7 +41,7 @@ export default function EventIndex({ events, initialTireSetId = "", initialPadSe
 
   const tracks = useMemo(() => [...new Set(events.map((event) => event.track_name))].sort(), [events]);
   const configurations = useMemo(() => [...new Set(events.filter((event) => !track || event.track_name === track).map((event) => event.configuration_name))].sort(), [events, track]);
-  const vehicles = useMemo(() => [...new Set(events.map((event) => event.vehicles?.name).filter((name): name is string => Boolean(name)))].sort(), [events]);
+  const vehicles = useMemo(() => vehicleFilterNames(events), [events]);
 
   const visibleEvents = useMemo(() => {
     const needle = search.trim().toLowerCase();
